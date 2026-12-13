@@ -174,6 +174,110 @@ export const appMeta = pgTable("app_meta", {
     .defaultNow(),
 });
 
+/** Configurable DISCO / NEPRA tariff schedules with versioned effective dates and JSON slabs. */
+export const tariffs = pgTable(
+  "tariffs",
+  {
+    id: text("id").primaryKey(),
+    disco: varchar("disco", { length: 40 }).notNull(),
+    consumerCategory: varchar("consumer_category", { length: 80 }).notNull(),
+    displayName: varchar("display_name", { length: 160 }).notNull(),
+    slabsJson: text("slabs_json").notNull(),
+    fixedChargesPkr: doublePrecision("fixed_charges_pkr").notNull().default(0),
+    taxPercentage: doublePrecision("tax_percentage").notNull().default(19.5),
+    tvFeePkr: doublePrecision("tv_fee_pkr").notNull().default(35),
+    effectiveFrom: varchar("effective_from", { length: 10 }).notNull(),
+    effectiveTo: varchar("effective_to", { length: 10 }),
+    sourceNote: text("source_note").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("tariffs_disco_category_idx").on(
+      table.disco,
+      table.consumerCategory,
+      table.effectiveFrom
+    ),
+  ]
+);
+
+/** Dated solar equipment & installation prices for On-Grid vs Hybrid comparison. */
+export const equipment = pgTable(
+  "equipment",
+  {
+    id: text("id").primaryKey(),
+    category: varchar("category", { length: 40 }).notNull(), // panel | on_grid_inverter | hybrid_inverter | lithium_battery | installation | net_metering
+    name: varchar("name", { length: 160 }).notNull(),
+    unitSpec: varchar("unit_spec", { length: 120 }).notNull(),
+    capacityValue: doublePrecision("capacity_value").notNull().default(1),
+    pricePkr: doublePrecision("price_pkr").notNull(),
+    pricingUnit: varchar("pricing_unit", { length: 40 }).notNull(), // per_panel | per_kw | per_kwh | fixed
+    quotationDate: varchar("quotation_date", { length: 10 }).notNull(),
+    sourceNote: text("source_note").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("equipment_category_idx").on(table.category)]
+);
+
+/** Per-user monthly consumption forecasts & estimated bills. */
+export const predictions = pgTable(
+  "predictions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    forecastMonth: varchar("forecast_month", { length: 7 }).notNull(),
+    predictedUnits: integer("predicted_units").notNull(),
+    estimatedAmountPkr: doublePrecision("estimated_amount_pkr").notNull(),
+    method: varchar("method", { length: 80 }).notNull(),
+    metadataJson: text("metadata_json").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("predictions_user_created_idx").on(table.userId, table.createdAt),
+  ]
+);
+
+/** Per-user solar capacity & On-Grid vs Hybrid comparison snapshots. */
+export const solarEstimates = pgTable(
+  "solar_estimates",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    city: varchar("city", { length: 80 }).notNull(),
+    monthlyUnitsKwh: doublePrecision("monthly_units_kwh").notNull(),
+    peakSunHours: doublePrecision("peak_sun_hours").notNull(),
+    solarDataSource: varchar("solar_data_source", { length: 40 }).notNull(),
+    performanceRatio: doublePrecision("performance_ratio").notNull(),
+    recommendedKw: doublePrecision("recommended_kw").notNull(),
+    panelCount: integer("panel_count").notNull(),
+    yearlyGenerationKwh: integer("yearly_generation_kwh").notNull(),
+    comparisonJson: text("comparison_json"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("solar_estimates_user_created_idx").on(table.userId, table.createdAt),
+  ]
+);
+
 export type UserRecord = typeof users.$inferSelect;
 export type NewUserRecord = typeof users.$inferInsert;
 export type HouseholdProfileRecord = typeof householdProfiles.$inferSelect;
@@ -181,3 +285,7 @@ export type NewHouseholdProfileRecord = typeof householdProfiles.$inferInsert;
 export type BillRecord = typeof bills.$inferSelect;
 export type NewBillRecord = typeof bills.$inferInsert;
 export type BillExtractionRecord = typeof billExtractions.$inferSelect;
+export type TariffRecord = typeof tariffs.$inferSelect;
+export type EquipmentRecord = typeof equipment.$inferSelect;
+export type PredictionRecord = typeof predictions.$inferSelect;
+export type SolarEstimateRecord = typeof solarEstimates.$inferSelect;

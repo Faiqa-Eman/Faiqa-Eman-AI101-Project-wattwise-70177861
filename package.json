@@ -5,9 +5,10 @@
   "description": "WattWise — AI-Powered Electricity Consumption & Solar Savings Advisor for Pakistani Households",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/migrate-and-seed.mjs && next build",
     "start": "next start",
     "lint": "next lint",
+    "db:migrate": "node scripts/migrate-and-seed.mjs",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {
