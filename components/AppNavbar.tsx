@@ -10,6 +10,7 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  ScanLine,
   Settings,
 } from "lucide-react";
 import { WattWiseLogo } from "./WattWiseLogo";
@@ -35,14 +36,21 @@ export function AppNavbar({
     {
       href: "/dashboard",
       label: "Dashboard",
-      shortLabel: "Dashboard",
+      shortLabel: "Home",
       icon: LayoutDashboard,
       exact: false,
     },
     {
+      href: "/bills/upload",
+      label: "Scan Bill (AI)",
+      shortLabel: "Scan AI",
+      icon: ScanLine,
+      exact: true,
+    },
+    {
       href: "/bills/new",
-      label: "Add Bill",
-      shortLabel: "Add Bill",
+      label: "Manual Entry",
+      shortLabel: "Manual",
       icon: FilePlus2,
       exact: true,
     },
@@ -55,7 +63,7 @@ export function AppNavbar({
     },
     {
       href: "/profile",
-      label: "Household Profile",
+      label: "Profile",
       shortLabel: "Profile",
       icon: Settings,
       exact: false,
@@ -83,7 +91,7 @@ export function AppNavbar({
       {/* Sticky Warm-Cream Top Header */}
       <header className="sticky top-0 z-40 border-b border-ww-border bg-ww-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-5">
             <Link href="/dashboard" aria-label="WattWise Dashboard">
               <WattWiseLogo size="sm" showTagline />
             </Link>
@@ -97,7 +105,7 @@ export function AppNavbar({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold transition-all duration-200 ${
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold transition-all duration-200 ${
                       active
                         ? "border border-ww-ink/15 bg-ww-lime text-ww-ink shadow-xs"
                         : "border border-transparent text-ww-secondary hover:bg-ww-elevated/70 hover:text-ww-text"
@@ -143,12 +151,12 @@ export function AppNavbar({
         </div>
       </header>
 
-      {/* Mobile & Tablet Fixed Bottom Navigation Bar (< 1280px, 360px tested) */}
+      {/* Mobile & Tablet Fixed Bottom Navigation Bar (< 1280px, 360px friendly) */}
       <nav
         aria-label="Mobile Primary Navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-ww-border bg-ww-card/95 backdrop-blur-md xl:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-1.5 py-1.5">
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-0.5 px-1 py-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.href, item.exact);
@@ -156,14 +164,14 @@ export function AppNavbar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-bold transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-bold transition-colors ${
                   active
                     ? "border border-ww-ink/15 bg-ww-lime text-ww-ink"
                     : "text-ww-secondary hover:bg-ww-elevated/60 hover:text-ww-text"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{item.shortLabel}</span>
+                <span className="truncate max-w-[64px]">{item.shortLabel}</span>
               </Link>
             );
           })}

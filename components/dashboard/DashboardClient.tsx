@@ -16,7 +16,7 @@ import {
   MapPin,
   Minus,
   RotateCcw,
-  Settings,
+  ScanLine,
   Zap,
 } from "lucide-react";
 import {
@@ -71,6 +71,7 @@ interface DashboardPayload {
   user: { id: string; name: string; email: string };
   profile: HouseholdProfileRecord;
   dbMode: "neon" | "pglite";
+  quota?: { used: number; limit: number; remaining: number };
   summary: {
     totalBillsCount: number;
     averageUnits: number;
@@ -187,6 +188,11 @@ export function DashboardClient() {
                 PostgreSQL (
                 {dbMode === "neon" ? "Neon Cloud" : "Local Persistent PGlite"})
               </span>
+              {data.quota && (
+                <span className="inline-flex items-center rounded-full border border-ww-border bg-ww-canvas px-3 py-1 text-xs font-bold text-ww-text tabular-nums">
+                  {data.quota.remaining}/{data.quota.limit} AI Requests Left Today
+                </span>
+              )}
             </div>
             <h1 className="ww-heading-display mt-3 text-3xl sm:text-4xl">
               WELCOME, <span className="ww-serif-accent">{user.name}.</span>
@@ -201,17 +207,17 @@ export function DashboardClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link href="/bills/new" className="ww-btn-primary">
+            <Link href="/bills/upload" className="ww-btn-primary">
+              <ScanLine className="h-4 w-4" />
+              <span>Scan Bill (AI)</span>
+            </Link>
+            <Link href="/bills/new" className="ww-btn-secondary">
               <FilePlus2 className="h-4 w-4" />
-              <span>Add Manual Bill</span>
+              <span>Manual Bill</span>
             </Link>
             <Link href="/bills" className="ww-btn-secondary">
               <History className="h-4 w-4" />
               <span>Bill History</span>
-            </Link>
-            <Link href="/profile" className="ww-btn-secondary px-4">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Profile</span>
             </Link>
           </div>
         </div>
@@ -232,13 +238,13 @@ export function DashboardClient() {
             month-to-month changes.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/bills/new" className="ww-btn-primary">
-              <FilePlus2 className="h-4 w-4" />
-              <span>Add Your First Bill</span>
+            <Link href="/bills/upload" className="ww-btn-primary">
+              <ScanLine className="h-4 w-4" />
+              <span>Scan Bill with AI</span>
             </Link>
-            <Link href="/profile" className="ww-btn-secondary">
-              <Settings className="h-4 w-4" />
-              <span>Household Settings</span>
+            <Link href="/bills/new" className="ww-btn-secondary">
+              <FilePlus2 className="h-4 w-4" />
+              <span>Enter Manually</span>
             </Link>
           </div>
         </div>

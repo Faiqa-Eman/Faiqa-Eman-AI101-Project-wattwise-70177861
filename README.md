@@ -11,7 +11,7 @@
 - **Database:** PostgreSQL (**Neon** via Vercel Storage) with **Drizzle ORM** (`lib/db/`), plus automatic local embedded PostgreSQL (**PGlite**) fallback when `DATABASE_URL` is blank locally
 - **Authentication:** `bcryptjs` (cost 12) + signed `HS256` HTTP-only JWT session cookies (`jose`) + Edge `middleware.ts`
 - **Validation & Security:** Zod server-side input/output schemas (`lib/validators.ts`), auth rate limiting (`lib/rate-limit.ts`), strict per-user record isolation (`{ id, userId }` on every query)
-- **AI & ML:** Google Gemini API (`gemini-2.5-flash`) for Bill Vision/OCR & Bilingual Energy Advisor + `/ml` Python Jupyter experiment starter for LUMS REWD-P time-series forecasting
+- **AI & ML:** Google Gemini API (`gemini-3.8-flash`) for Bill Vision/OCR & Bilingual Energy Advisor + `/ml` Python Jupyter experiment starter for LUMS REWD-P time-series forecasting
 
 ---
 
@@ -32,7 +32,7 @@
    - `DATABASE_URL`: Paste your **Neon PostgreSQL** URL (from Vercel Storage), or leave empty locally to automatically use persistent embedded PostgreSQL (`.data/wattwise-pg`).
    - `AUTH_SECRET`: 32+ character secret string for signing session cookies.
    - `GEMINI_API_KEY`: Free-tier Google Gemini API key from Google AI Studio.
-   - `GEMINI_MODEL`: e.g. `gemini-2.5-flash`.
+   - `GEMINI_MODEL`: e.g. `gemini-3.8-flash`.
 
 2. Install dependencies and start the development server:
    ```bash

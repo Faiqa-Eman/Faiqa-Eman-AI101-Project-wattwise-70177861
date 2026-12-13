@@ -128,6 +128,111 @@ export const manualBillSchema = z.object({
 
 export type ManualBillInput = z.infer<typeof manualBillSchema>;
 
+// ============================================================================
+// Phase 3 — Gemini Vision Bill OCR Structured JSON Output Schema
+// ============================================================================
+
+const confidenceScoreSchema = z.number().min(0).max(1);
+
+export const billOcrOutputSchema = z.object({
+  isElectricityBill: z.boolean(),
+  imageQuality: z.enum(["clear", "acceptable", "blurry", "unreadable"]),
+  documentSummary: z.string().trim().min(1).max(400),
+  discoDetected: z.string().trim().max(60).nullable().optional().default(null),
+  overallConfidence: confidenceScoreSchema,
+  warnings: z.array(z.string().trim().max(260)).max(10).optional().default([]),
+  fields: z.object({
+    billingMonth: z.object({
+      value: z
+        .string()
+        .trim()
+        .regex(/^(201[5-9]|202\d|203[0-5])-(0[1-9]|1[0-2])$/)
+        .nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    unitsConsumed: z.object({
+      value: z.number().int().min(0).max(100000).nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    totalAmountPkr: z.object({
+      value: z.number().min(0).max(50000000).nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    dueDate: z.object({
+      value: z
+        .string()
+        .trim()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+        .nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    tariffCategory: z.object({
+      value: z.string().trim().max(120).nullable(),
+      mappedCode: tariffCategoryEnum.nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    previousReading: z.object({
+      value: z.number().int().min(0).max(99999999).nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+    currentReading: z.object({
+      value: z.number().int().min(0).max(99999999).nullable(),
+      rawText: z.string().trim().max(120).nullable().optional().default(null),
+      confidence: confidenceScoreSchema,
+    }),
+  }),
+});
+
+export type BillOcrOutput = z.infer<typeof billOcrOutputSchema>;
+
+const optionalMeterReadingSchema = z.preprocess(
+  (val) =>
+    val === "" || val === null || val === undefined ? null : Number(val),
+  z
+    .number({ invalid_type_error: "Meter reading must be a whole number." })
+    .int("Meter reading must be a whole number.")
+    .min(0, "Meter reading cannot be negative.")
+    .max(99999999, "Meter reading is too large.")
+    .nullable()
+);
+
+export const confirmBillExtractionSchema = manualBillSchema.extend({
+  extractionId: z
+    .string({ required_error: "Extraction reference ID is required." })
+    .trim()
+    .min(8, "Invalid extraction reference ID."),
+  tariffCategory: tariffCategoryEnum.optional(),
+  tariffText: z
+    .preprocess(
+      (val) => (typeof val === "string" ? val.trim() || null : null),
+      z.string().max(120).nullable()
+    )
+    .optional(),
+  previousReading: optionalMeterReadingSchema.optional().default(null),
+  currentReading: optionalMeterReadingSchema.optional().default(null),
+  overwriteExisting: z.boolean().optional().default(false),
+  wasCorrect: z.boolean().optional(),
+});
+
+export type ConfirmBillExtractionInput = z.infer<
+  typeof confirmBillExtractionSchema
+>;
+
+export const extractionFeedbackSchema = z.object({
+  wasCorrect: z.boolean({
+    required_error: "Please indicate whether the extraction was correct.",
+  }),
+  comment: z.preprocess(
+    (val) => (typeof val === "string" ? val.trim() : ""),
+    z.string().max(300, "Feedback note must be 300 characters or fewer.").default("")
+  ),
+});
+
 export function formatZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check your input and try again.";
 }

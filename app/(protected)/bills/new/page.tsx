@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, History } from "lucide-react";
+import { ArrowLeft, History, ScanLine } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
 import { ManualBillForm } from "@/components/bills/ManualBillForm";
 
@@ -34,13 +34,16 @@ export default async function AddManualBillPage() {
           </p>
         </div>
 
-        <Link
-          href="/bills"
-          className="ww-btn-secondary shrink-0 self-start text-xs sm:self-auto"
-        >
-          <History className="h-4 w-4" />
-          <span>View Bill History</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link href="/bills/upload" className="ww-btn-primary text-xs">
+            <ScanLine className="h-4 w-4" />
+            <span>Scan Bill with AI</span>
+          </Link>
+          <Link href="/bills" className="ww-btn-secondary text-xs">
+            <History className="h-4 w-4" />
+            <span>Bill History</span>
+          </Link>
+        </div>
       </div>
 
       <div className="ww-card p-6 sm:p-8">

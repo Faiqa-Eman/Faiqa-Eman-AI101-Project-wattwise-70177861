@@ -4,6 +4,7 @@ import { getCurrentAuth } from "@/lib/auth";
 import { getDb, getDbMode } from "@/lib/db";
 import { bills } from "@/lib/db/schema";
 import { formatBillingMonth, formatBillingMonthShort } from "@/lib/format";
+import { getDailyAiQuota } from "@/lib/quota";
 
 export async function GET() {
   try {
@@ -107,11 +108,14 @@ export async function GET() {
           : 0,
     }));
 
+    const quota = await getDailyAiQuota(auth.user.id);
+
     return NextResponse.json(
       {
         user: auth.user,
         profile: auth.profile,
         dbMode: getDbMode(),
+        quota,
         summary: {
           totalBillsCount,
           averageUnits,

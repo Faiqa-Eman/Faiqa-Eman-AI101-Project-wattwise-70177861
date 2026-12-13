@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
-import { FilePlus2, Loader2 } from "lucide-react";
+import { FilePlus2, Loader2, ScanLine } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
 import { BillHistoryClient } from "@/components/bills/BillHistoryClient";
 
@@ -25,10 +25,16 @@ export default async function BillHistoryPage() {
           </p>
         </div>
 
-        <Link href="/bills/new" className="ww-btn-primary shrink-0">
-          <FilePlus2 className="h-4 w-4" />
-          <span>Add Manual Bill</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link href="/bills/upload" className="ww-btn-primary shrink-0">
+            <ScanLine className="h-4 w-4" />
+            <span>Scan Bill (AI)</span>
+          </Link>
+          <Link href="/bills/new" className="ww-btn-secondary shrink-0">
+            <FilePlus2 className="h-4 w-4" />
+            <span>Add Manual Bill</span>
+          </Link>
+        </div>
       </div>
 
       <Suspense
