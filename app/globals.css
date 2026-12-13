@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   WATTWISE CENTRAL THEME TOKENS (VOLT Editorial Cream + Lime + Near-Black)
+   Edit these CSS custom properties in ONE place to update colors site-wide.
+   ========================================================================== */
+:root {
+  /* Surfaces (RGB channels for Tailwind opacity support) */
+  --ww-bg-canvas-rgb: 245 243 236;     /* #F5F3EC — Warm cream / off-white */
+  --ww-bg-card-rgb: 255 255 255;       /* #FFFFFF — Crisp white card */
+  --ww-bg-elevated-rgb: 239 236 227;   /* #EFECE3 — Soft warm-cream surface */
+  --ww-bg-input-rgb: 250 249 245;      /* #FAF9F5 — Subtle cream input surface */
+
+  /* Thin Light-Grey Borders */
+  --ww-border-subtle-rgb: 226 223 213; /* #E2DFD5 — Thin card & section border */
+  --ww-border-strong-rgb: 202 198 186; /* #CAC6BA — Input & button border */
+
+  /* Primary Accent: Electric Lime + Near-Black Ink */
+  --ww-lime-rgb: 217 255 63;           /* #D9FF3F — Primary lime / yellow-green */
+  --ww-lime-hover-rgb: 204 245 42;     /* #CCF52A — Lime hover state */
+  --ww-ink-rgb: 10 10 10;              /* #0A0A0A — Near-black headings & button ink */
+
+  /* Semantic Warnings & Errors (high contrast on white/cream) */
+  --ww-amber-rgb: 217 119 6;           /* #D97706 — Amber warning accent */
+  --ww-amber-bg-rgb: 254 243 199;      /* #FEF3C7 — Soft amber alert fill */
+  --ww-danger-rgb: 220 38 38;          /* #DC2626 — Soft red error accent */
+  --ww-danger-bg-rgb: 254 226 226;     /* #FEE2E2 — Soft red alert fill */
+
+  /* Typography Hierarchy */
+  --ww-text-primary-rgb: 10 10 10;     /* #0A0A0A — Near-black headings */
+  --ww-text-secondary-rgb: 74 74 70;   /* #4A4A46 — Dark grey body copy */
+  --ww-text-muted-rgb: 108 107 101;    /* #6C6B65 — Readable medium-dark labels */
+
+  /* Direct Hex Shortcuts (for inline SVG / Recharts) */
+  --ww-bg-canvas: #F5F3EC;
+  --ww-bg-card: #FFFFFF;
+  --ww-border-subtle: #E2DFD5;
+  --ww-lime: #D9FF3F;
+  --ww-ink: #0A0A0A;
+  --ww-amber: #D97706;
+  --ww-danger: #DC2626;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: rgb(var(--ww-bg-canvas-rgb));
+    color: rgb(var(--ww-text-primary-rgb));
+  }
+
+  body {
+    background-color: rgb(var(--ww-bg-canvas-rgb));
+    color: rgb(var(--ww-text-primary-rgb));
+  }
+
+  select option {
+    background-color: #FFFFFF;
+    color: #0A0A0A;
+  }
+}
+
+@layer components {
+  /* VOLT-style big rounded white card with thin light-grey border */
+  .ww-card {
+    @apply rounded-[22px] border border-ww-border bg-ww-card shadow-[0_2px_16px_rgba(10,10,10,0.03)] transition-all duration-200;
+  }
+
+  .ww-card-hover {
+    @apply hover:border-ww-ink/25 hover:shadow-[0_10px_28px_rgba(10,10,10,0.06)] hover:-translate-y-0.5;
+  }
+
+  /* Highlighted solid lime feature / KPI card — ALWAYS black text */
+  .ww-card-lime {
+    @apply rounded-[22px] border border-ww-ink/15 bg-ww-lime text-ww-ink shadow-[0_6px_24px_rgba(217,255,63,0.32)] transition-all duration-200;
+  }
+
+  /* Primary Lime Pill Button — text stays near-black (#0A0A0A) */
+  .ww-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ww-ink/15 bg-ww-lime px-6 py-2.5 text-sm font-bold text-ww-ink shadow-sm transition-all duration-200 hover:bg-ww-lime-hover hover:shadow-md active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-ww-ink focus:ring-offset-2 focus:ring-offset-ww-canvas disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Clean White Pill Secondary Button */
+  .ww-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ww-border-strong bg-ww-card px-5 py-2.5 text-sm font-semibold text-ww-text transition-all duration-200 hover:border-ww-ink hover:bg-ww-elevated/60 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-ww-ink/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Clean Cream/White Form Input */
+  .ww-input {
+    @apply block w-full rounded-2xl border border-ww-border-strong bg-ww-input px-4 py-2.5 text-sm text-ww-text placeholder:text-ww-muted transition-colors duration-200 focus:border-ww-ink focus:bg-ww-card focus:outline-none focus:ring-2 focus:ring-ww-ink/10;
+  }
+
+  /* VOLT Extra-Bold Tight Uppercase Display Heading */
+  .ww-heading-display {
+    @apply font-display font-black uppercase tracking-[-0.035em] text-ww-text leading-[0.95];
+  }
+
+  /* Mixed Italic Editorial Serif Accent inside headings */
+  .ww-serif-accent {
+    @apply font-serif italic font-normal normal-case tracking-[-0.01em] text-[1.08em];
+  }
+
+  /* Giant Faint Watermark Word Behind Sections */
+  .ww-watermark {
+    @apply pointer-events-none select-none font-display font-black uppercase leading-none tracking-[-0.05em] text-ww-ink/[0.045];
+  }
+}
