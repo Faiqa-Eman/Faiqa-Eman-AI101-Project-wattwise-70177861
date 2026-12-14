@@ -6,8 +6,10 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
   BarChart3,
+  Calculator,
   FilePlus2,
   FileSpreadsheet,
   History,
@@ -17,6 +19,7 @@ import {
   Minus,
   RotateCcw,
   ScanLine,
+  TrendingUp,
   Zap,
 } from "lucide-react";
 import {
@@ -33,6 +36,7 @@ import {
   YAxis,
 } from "recharts";
 import type { BillRecord, HouseholdProfileRecord } from "@/lib/db/schema";
+import type { ConsumptionForecastResult } from "@/lib/forecast";
 import { getCityInfo, TARIFF_CATEGORIES } from "@/lib/constants";
 import {
   formatBillingMonth,
@@ -82,6 +86,7 @@ interface DashboardPayload {
   };
   monthComparison: MonthComparison | null;
   chartData: ChartPoint[];
+  forecast: ConsumptionForecastResult | null;
 }
 
 export function DashboardClient() {
@@ -132,7 +137,7 @@ export function DashboardClient() {
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
           <p className="text-sm font-medium">
-            Loading your consumption charts &amp; analytics...
+            Loading your consumption charts &amp; next-month forecast...
           </p>
         </div>
       </div>
@@ -167,7 +172,15 @@ export function DashboardClient() {
     );
   }
 
-  const { user, profile, dbMode, summary, monthComparison, chartData } = data;
+  const {
+    user,
+    profile,
+    dbMode,
+    summary,
+    monthComparison,
+    chartData,
+    forecast,
+  } = data;
   const cityInfo = getCityInfo(profile.city);
   const tariffObj =
     TARIFF_CATEGORIES.find((t) => t.value === profile.tariffCategory) ??
@@ -215,6 +228,10 @@ export function DashboardClient() {
               <FilePlus2 className="h-4 w-4" />
               <span>Manual Bill</span>
             </Link>
+            <Link href="/estimator" className="ww-btn-secondary">
+              <Calculator className="h-4 w-4" />
+              <span>Bill Estimator</span>
+            </Link>
             <Link href="/bills" className="ww-btn-secondary">
               <History className="h-4 w-4" />
               <span>Bill History</span>
@@ -235,7 +252,11 @@ export function DashboardClient() {
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ww-secondary">
             Add your monthly {profile.disco} electricity bills to visualize
             monthly kWh consumption bars, PKR bill trend lines, and
-            month-to-month changes.
+            month-to-month changes.{" "}
+            <strong className="text-ww-text">
+              Save at least 3 bills to unlock your next-month consumption
+              forecast.
+            </strong>
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link href="/bills/upload" className="ww-btn-primary">
@@ -246,11 +267,15 @@ export function DashboardClient() {
               <FilePlus2 className="h-4 w-4" />
               <span>Enter Manually</span>
             </Link>
+            <Link href="/estimator" className="ww-btn-secondary">
+              <Calculator className="h-4 w-4" />
+              <span>Open Bill Estimator</span>
+            </Link>
           </div>
         </div>
       ) : (
         <>
-          {/* High-Usage / Protected Slab Alert Banner (Amber) */}
+          {/* High-Usage / Protected Slab Alert Banner for Latest Recorded Bill (Amber) */}
           {(summary.highUsageThresholdExceeded ||
             (profile.tariffCategory === "A-1a_protected" &&
               summary.protectedSlabExceeded)) &&
@@ -259,7 +284,7 @@ export function DashboardClient() {
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-ww-amber" />
                 <div>
                   <p className="font-bold text-amber-950">
-                    High-Consumption / Slab Alert (
+                    Recorded Bill Alert (
                     {formatBillingMonth(summary.latestBill.billingMonth)})
                   </p>
                   <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
@@ -336,6 +361,304 @@ export function DashboardClient() {
                 {profile.city} · Alert at {profile.highUsageAlertKwh} kWh
               </p>
             </div>
+          </div>
+
+          {/* =================================================================
+              NEXT-MONTH FORECAST & ESTIMATED BILL SECTION
+             ================================================================= */}
+          <div className="ww-card space-y-5 p-6 sm:p-7">
+            <div className="flex flex-col justify-between gap-3 border-b border-ww-border pb-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-widest text-ww-secondary">
+                    Next-Month Forecast &amp; Bill Estimate
+                  </span>
+                  <span className="rounded-full border border-ww-ink/15 bg-ww-lime px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-ww-ink">
+                    Estimate
+                  </span>
+                </div>
+                <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-black uppercase tracking-tight text-ww-text sm:text-2xl">
+                  <TrendingUp className="h-5 w-5 text-ww-text" />
+                  {forecast?.available ? (
+                    <span>
+                      {forecast.forecastMonthLabel}{" "}
+                      <span className="ww-serif-accent lowercase">
+                        projection
+                      </span>
+                    </span>
+                  ) : (
+                    <span>
+                      Moving-Average{" "}
+                      <span className="ww-serif-accent lowercase">
+                        forecast
+                      </span>
+                    </span>
+                  )}
+                </h2>
+              </div>
+
+              {forecast?.available && (
+                <Link
+                  href={`/estimator?units=${forecast.predictedUnits}&tariffId=${encodeURIComponent(
+                    forecast.estimatedBill.tariff.id
+                  )}`}
+                  className="ww-btn-secondary self-start sm:self-auto"
+                >
+                  <Calculator className="h-4 w-4" />
+                  <span>Inspect Itemized Slabs</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+
+            {/* Case A: Fewer than 3 bills saved */}
+            {!forecast || !forecast.available ? (
+              <div className="rounded-2xl border border-dashed border-ww-border-strong bg-ww-canvas/75 p-6">
+                <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-bold text-ww-text">
+                      At least 3 saved bills required for next-month forecasting
+                    </p>
+                    <p className="max-w-2xl text-xs leading-relaxed text-ww-secondary">
+                      {forecast?.message ??
+                        "Add at least 3 monthly bills so WattWise can calculate your 3-month moving average and seasonal consumption adjustment."}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-ww-ink/15 bg-ww-lime px-3.5 py-1.5 text-xs font-bold text-ww-ink tabular-nums">
+                      {summary.totalBillsCount} / 3 Bills Saved
+                    </span>
+                    <Link href="/bills/new" className="ww-btn-primary">
+                      <FilePlus2 className="h-4 w-4" />
+                      <span>Add Bill</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Forecast Alert Banner: crosses 200 units OR crosses user's alert limit */}
+                {forecast.alerts.hasAnyAlert && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-ww-amber-bg p-4 text-xs text-amber-950"
+                  >
+                    <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-ww-amber" />
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-amber-950">
+                        Forecast Consumption Alert (
+                        {forecast.forecastMonthLabel})
+                      </p>
+                      <ul className="list-disc space-y-0.5 pl-4 leading-relaxed text-amber-900">
+                        {forecast.alerts.messages.map((msg, idx) => (
+                          <li key={idx}>{msg}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {/* Forecast KPI + History & Forecast Chart Grid */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Left: Forecast Numbers & Tariff Breakdown Summary */}
+                  <div className="space-y-4 lg:col-span-5">
+                    <div className="ww-card-lime p-5">
+                      <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-ww-ink/80">
+                        <span>Forecasted Units (Est.)</span>
+                        <span className="rounded-full bg-ww-ink px-2.5 py-0.5 text-[10px] font-bold text-ww-lime">
+                          {forecast.forecastMonth}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-display tabular-nums text-3xl font-black text-ww-ink sm:text-4xl">
+                        {forecast.predictedUnits.toLocaleString()} kWh
+                      </p>
+                      <p className="mt-1.5 text-xs font-semibold text-ww-ink/80">
+                        3-Mo Avg:{" "}
+                        <strong>{forecast.movingAverageUnits} kWh</strong> ·
+                        Seasonal Adj:{" "}
+                        <strong>
+                          {forecast.seasonalAdjustmentPct > 0
+                            ? `+${forecast.seasonalAdjustmentPct}%`
+                            : `${forecast.seasonalAdjustmentPct}%`}
+                        </strong>{" "}
+                        (×{forecast.seasonalMultiplier.toFixed(2)})
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-ww-border bg-ww-canvas/75 p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-ww-secondary">
+                          Estimated Bill (DB Tariff)
+                        </span>
+                        <span className="rounded-full border border-amber-300 bg-ww-amber-bg px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-950">
+                          Estimate
+                        </span>
+                      </div>
+                      <p className="font-display tabular-nums text-3xl font-black text-ww-text">
+                        {formatPkr(forecast.estimatedBill.totalEstimatedPkr)}
+                      </p>
+                      <div className="space-y-1 border-t border-ww-border pt-2.5 text-xs text-ww-secondary">
+                        <div className="flex justify-between">
+                          <span>Energy Slabs Subtotal</span>
+                          <span className="font-semibold tabular-nums text-ww-text">
+                            {formatPkr(forecast.estimatedBill.energyChargesPkr)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Fixed Charges + PTV Fee</span>
+                          <span className="font-semibold tabular-nums text-ww-text">
+                            {formatPkr(
+                              forecast.estimatedBill.fixedChargesPkr +
+                                forecast.estimatedBill.tvFeePkr
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>
+                            Taxes ({forecast.estimatedBill.taxPercentage}%)
+                          </span>
+                          <span className="font-semibold tabular-nums text-ww-text">
+                            {formatPkr(forecast.estimatedBill.taxAmountPkr)}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-ww-muted">
+                        Schedule: {forecast.estimatedBill.tariff.displayName} (
+                        {forecast.estimatedBill.tariff.sourceNote}).
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right: History + Forecast Combined Chart */}
+                  <div className="rounded-2xl border border-ww-border bg-ww-card p-5 lg:col-span-7">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-base font-black uppercase tracking-tight text-ww-text">
+                          History + Next-Month Forecast (kWh)
+                        </h3>
+                        <p className="text-xs text-ww-secondary">
+                          Solid black bars = recorded bills · Lime bar ={" "}
+                          {forecast.forecastMonthLabel} forecast estimate.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 text-[11px] font-bold text-ww-secondary">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="h-2.5 w-2.5 rounded-xs bg-ww-ink" />
+                          History
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-ww-text">
+                          <span className="h-2.5 w-2.5 rounded-xs border border-ww-ink bg-ww-lime" />
+                          Forecast (Est.)
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="h-64 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={forecast.historyForecastChart}
+                          margin={{ top: 12, right: 12, left: -12, bottom: 4 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            vertical={false}
+                            stroke="#E5E2D9"
+                          />
+                          <XAxis
+                            dataKey="monthShort"
+                            tick={{
+                              fontSize: 11,
+                              fill: "#4A4A46",
+                              fontWeight: 600,
+                            }}
+                            axisLine={{ stroke: "#E2DFD5" }}
+                            tickLine={false}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12, fill: "#4A4A46" }}
+                            axisLine={false}
+                            tickLine={false}
+                          />
+                          <Tooltip
+                            cursor={{ fill: "rgba(10, 10, 10, 0.04)" }}
+                            contentStyle={{
+                              backgroundColor: "#FFFFFF",
+                              borderRadius: "14px",
+                              borderColor: "#E2DFD5",
+                              color: "#0A0A0A",
+                              fontSize: "12px",
+                              boxShadow: "0 8px 24px rgba(10, 10, 10, 0.08)",
+                            }}
+                            itemStyle={{ color: "#0A0A0A", fontWeight: 700 }}
+                            labelStyle={{
+                              color: "#4A4A46",
+                              fontWeight: 600,
+                              marginBottom: "4px",
+                            }}
+                            formatter={(
+                              value: number,
+                              _name: string,
+                              item: {
+                                payload?: {
+                                  kind?: "history" | "forecast";
+                                  amountPkr?: number;
+                                };
+                              }
+                            ) => {
+                              const isForecast =
+                                item?.payload?.kind === "forecast";
+                              const amt = item?.payload?.amountPkr ?? 0;
+                              return [
+                                `${value.toLocaleString()} kWh (${formatPkr(
+                                  amt
+                                )}${isForecast ? " est." : ""})`,
+                                isForecast
+                                  ? "Forecast (Estimate)"
+                                  : "Recorded Bill",
+                              ];
+                            }}
+                            labelFormatter={(_label, payload) =>
+                              payload?.[0]?.payload?.monthLabel ?? ""
+                            }
+                          />
+                          <ReferenceLine
+                            y={200}
+                            stroke="#0A0A0A"
+                            strokeOpacity={0.35}
+                            strokeDasharray="4 4"
+                          />
+                          <ReferenceLine
+                            y={profile.highUsageAlertKwh}
+                            stroke="#D97706"
+                            strokeOpacity={0.85}
+                            strokeDasharray="4 4"
+                          />
+                          <Bar
+                            dataKey="displayUnits"
+                            name="Units (kWh)"
+                            radius={[10, 10, 0, 0]}
+                            maxBarSize={46}
+                          >
+                            {forecast.historyForecastChart.map((pt) => {
+                              const isForecast = pt.kind === "forecast";
+                              return (
+                                <Cell
+                                  key={pt.key}
+                                  fill={isForecast ? "#D9FF3F" : "#0A0A0A"}
+                                  stroke="#0A0A0A"
+                                  strokeWidth={isForecast ? 2 : 0}
+                                />
+                              );
+                            })}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           {/* "This Month vs Last Month" Comparison Card */}

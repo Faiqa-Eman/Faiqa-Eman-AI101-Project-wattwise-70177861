@@ -5,6 +5,11 @@ import { getDb, getDbMode } from "@/lib/db";
 import { bills } from "@/lib/db/schema";
 import { formatBillingMonth, formatBillingMonthShort } from "@/lib/format";
 import { getDailyAiQuota } from "@/lib/quota";
+import { resolveActiveTariff } from "@/lib/tariff-engine";
+import {
+  buildUserConsumptionForecast,
+  syncUserPredictionSnapshot,
+} from "@/lib/forecast";
 
 export async function GET() {
   try {
@@ -18,6 +23,7 @@ export async function GET() {
 
     const db = await getDb();
 
+    // Strict per-user isolation
     const allUserBills = await db
       .select()
       .from(bills)
@@ -110,6 +116,33 @@ export async function GET() {
 
     const quota = await getDailyAiQuota(auth.user.id);
 
+    // Next-month consumption forecast + tariff-engine estimated bill
+    const resolvedTariff = await resolveActiveTariff(db, {
+      disco: auth.profile.disco,
+      consumerCategory: auth.profile.tariffCategory,
+    });
+
+    let forecast = null;
+    if (resolvedTariff) {
+      forecast = buildUserConsumptionForecast({
+        userBills: allUserBills,
+        tariff: resolvedTariff.schedule,
+        usedFallbackDisco: resolvedTariff.usedFallbackDisco,
+        highUsageAlertKwh: auth.profile.highUsageAlertKwh,
+        tariffCategory: auth.profile.tariffCategory,
+      });
+
+      if (forecast.available) {
+        await syncUserPredictionSnapshot(db, auth.user.id, forecast).catch(
+          (err) =>
+            console.warn(
+              "[GET /api/dashboard] Non-fatal prediction snapshot sync warning:",
+              err
+            )
+        );
+      }
+    }
+
     return NextResponse.json(
       {
         user: auth.user,
@@ -130,6 +163,7 @@ export async function GET() {
         },
         monthComparison,
         chartData,
+        forecast,
       },
       { status: 200 }
     );

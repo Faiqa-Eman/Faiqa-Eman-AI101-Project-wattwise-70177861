@@ -233,6 +233,47 @@ export const extractionFeedbackSchema = z.object({
   ),
 });
 
+// ============================================================================
+// Phase 4 — Tariff Engine & Consumption Forecast Validation Schemas
+// ============================================================================
+
+export const tariffSlabSchema = z.object({
+  fromUnits: z.number().int().min(0),
+  toUnits: z.number().int().positive().nullable(),
+  ratePerKwh: z.number().min(0),
+});
+
+export const tariffSlabsArraySchema = z.array(tariffSlabSchema).min(1);
+
+export const tariffCalculateSchema = z.object({
+  units: z.coerce
+    .number({ invalid_type_error: "Units must be a valid number." })
+    .min(0, "Units cannot be negative.")
+    .max(50000, "Units cannot exceed 50,000 kWh."),
+  tariffId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .optional(),
+  disco: z.enum(discoCodes).optional(),
+  consumerCategory: tariffCategoryEnum.optional(),
+});
+
+export type TariffCalculateInput = z.infer<typeof tariffCalculateSchema>;
+
+export const tariffsQuerySchema = z.object({
+  disco: z.enum(discoCodes).optional(),
+  consumerCategory: tariffCategoryEnum.optional(),
+});
+
+export const predictQuerySchema = z.object({
+  saveSnapshot: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+});
+
 export function formatZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check your input and try again.";
 }
