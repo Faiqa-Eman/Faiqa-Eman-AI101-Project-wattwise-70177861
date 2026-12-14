@@ -32,12 +32,12 @@ import { formatBillingMonth, formatPkr } from "@/lib/format";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_MIMES = ["image/jpeg", "image/jpg", "image/png", "application/pdf"];
-const MAX_IMAGE_WIDTH_PX = 1600;
-const JPEG_QUALITY = 0.8;
+const MAX_IMAGE_WIDTH_PX = 1280;
+const JPEG_QUALITY = 0.7;
 
 /**
- * Resizes uploaded JPG/PNG images in the browser to max 1600px wide
- * and compresses them to JPEG (~0.8 quality) before sending to the backend.
+ * Resizes uploaded JPG/PNG images in the browser to max 1280px wide
+ * and compresses them to JPEG (~0.7 quality) before sending to the backend.
  * PDF files are passed through untouched.
  */
 async function prepareBillFileForUpload(file: File): Promise<File> {
@@ -749,7 +749,7 @@ export function BillUploadClient({
                           errorCode === "PROVIDER_ERROR"
                         ? "AI service busy, retry"
                         : errorCode === "TIMEOUT"
-                        ? "Request timed out (30s) — retry"
+                        ? "Request timed out (25s) — retry"
                         : errorCode === "MODEL_NOT_FOUND"
                         ? "AI model not found (check GEMINI_MODEL)"
                         : errorCode === "MISSING_API_KEY" ||

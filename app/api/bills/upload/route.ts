@@ -7,6 +7,8 @@ import { getDailyAiQuota, recordAiUsage } from "@/lib/quota";
 import { AiServiceError, extractBillFromDocument } from "@/lib/ai";
 import { BILL_OCR_PROMPT_VERSION } from "@/lib/prompts";
 
+export const maxDuration = 60;
+
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 type AllowedMime = "image/jpeg" | "image/png" | "application/pdf";
@@ -74,6 +76,7 @@ function verifyMagicBytes(buf: Buffer, expected: AllowedMime): boolean {
 }
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
   try {
     // 1. Auth check
     const auth = await getCurrentAuth();
@@ -167,12 +170,13 @@ export async function POST(req: Request) {
         base64Data,
       });
     } catch (err) {
+      const elapsedMs = Date.now() - startedAt;
       if (err instanceof AiServiceError) {
         console.error(
-          `[POST /api/bills/upload] AI extraction failed (code=${err.code}, status=${err.statusCode}): ${err.message}`
+          `[POST /api/bills/upload] AI extraction failed in ${elapsedMs}ms (code=${err.code}, status=${err.statusCode}): ${err.message}`
         );
 
-        // Requirement 6: Count a request against the daily limit ONLY if extraction succeeds
+        // Count a request against the daily limit ONLY if extraction succeeds
         return NextResponse.json(
           {
             code: err.code,
@@ -296,6 +300,11 @@ export async function POST(req: Request) {
     });
 
     // 7. Return structured data for the Side-by-Side User Review Screen
+    console.info(
+      `[POST /api/bills/upload] Extraction succeeded in ${
+        Date.now() - startedAt
+      }ms (model=${modelUsed}, attempts=${attempts}, confidence=${extraction.overallConfidence})`
+    );
     return NextResponse.json(
       {
         extractionId,
@@ -307,9 +316,12 @@ export async function POST(req: Request) {
       { status: 200 }
     );
   } catch (error) {
+    const elapsedMs = Date.now() - startedAt;
     const safeMsg =
       error instanceof Error ? error.message : "Unexpected server exception";
-    console.error("[POST /api/bills/upload] Unexpected error:", safeMsg);
+    console.error(
+      `[POST /api/bills/upload] Unexpected error after ${elapsedMs}ms: ${safeMsg}`
+    );
     return NextResponse.json(
       {
         code: "SERVER_ERROR",
