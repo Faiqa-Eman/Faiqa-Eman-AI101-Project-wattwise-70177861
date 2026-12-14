@@ -278,6 +278,50 @@ export const solarEstimates = pgTable(
   ]
 );
 
+/** Persisted bilingual AI Energy Advisor reports grounded strictly on backend calculations. */
+export const advisorReports = pgTable(
+  "advisor_reports",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    model: varchar("model", { length: 80 }).notNull(),
+    promptVersion: varchar("prompt_version", { length: 40 }).notNull(),
+    verifiedContextJson: text("verified_context_json").notNull(),
+    adviceEnJson: text("advice_en_json").notNull(),
+    adviceUrJson: text("advice_ur_json").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("advisor_reports_user_created_idx").on(table.userId, table.createdAt),
+  ]
+);
+
+/** User helpfulness feedback ("Was this helpful?") for AI Energy Advisor responses. */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    feature: varchar("feature", { length: 40 }).notNull().default("advisor"),
+    referenceId: text("reference_id"),
+    language: varchar("language", { length: 10 }).notNull().default("en"),
+    wasHelpful: boolean("was_helpful").notNull(),
+    comment: text("comment").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("feedback_user_created_idx").on(table.userId, table.createdAt),
+  ]
+);
+
 export type UserRecord = typeof users.$inferSelect;
 export type NewUserRecord = typeof users.$inferInsert;
 export type HouseholdProfileRecord = typeof householdProfiles.$inferSelect;
@@ -289,3 +333,5 @@ export type TariffRecord = typeof tariffs.$inferSelect;
 export type EquipmentRecord = typeof equipment.$inferSelect;
 export type PredictionRecord = typeof predictions.$inferSelect;
 export type SolarEstimateRecord = typeof solarEstimates.$inferSelect;
+export type AdvisorReportRecord = typeof advisorReports.$inferSelect;
+export type FeedbackRecord = typeof feedback.$inferSelect;

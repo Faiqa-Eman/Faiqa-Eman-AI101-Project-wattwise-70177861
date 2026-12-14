@@ -1,7 +1,16 @@
-import { billOcrOutputSchema, type BillOcrOutput } from "./validators";
 import {
+  advisorBilingualOutputSchema,
+  billOcrOutputSchema,
+  type AdvisorBilingualOutput,
+  type BillOcrOutput,
+} from "./validators";
+import {
+  ADVISOR_PROMPT_VERSION,
+  ADVISOR_SYSTEM_PROMPT,
   BILL_OCR_PROMPT_VERSION,
   BILL_OCR_SYSTEM_PROMPT,
+  buildAdvisorRetryPrompt,
+  buildAdvisorUserPrompt,
   buildBillOcrRetryPrompt,
 } from "./prompts";
 
@@ -45,6 +54,7 @@ interface CallGeminiArgs {
   userPrompt: string;
   file?: GeminiInlineFile;
   deadlineMs: number;
+  maxOutputTokens?: number;
 }
 
 const REQUEST_TIMEOUT_MS = 25_000; // 25 seconds max per attempt
@@ -330,12 +340,14 @@ function buildRequestBody({
   file,
   model,
   disableThinkingField,
+  maxOutputTokens = 1500,
 }: {
   systemPrompt: string;
   userPrompt: string;
   file?: GeminiInlineFile;
   model: string;
   disableThinkingField: boolean;
+  maxOutputTokens?: number;
 }): string {
   const userParts: Array<Record<string, unknown>> = [];
   if (file) {
@@ -363,7 +375,7 @@ function buildRequestBody({
     ],
     generationConfig: {
       temperature: 0.1,
-      maxOutputTokens: 1500,
+      maxOutputTokens,
       responseMimeType: "application/json",
       ...(thinkingConfig ? { thinkingConfig } : {}),
     },
@@ -375,6 +387,7 @@ async function callGeminiWithRetry({
   userPrompt,
   file,
   deadlineMs,
+  maxOutputTokens = 1500,
 }: CallGeminiArgs): Promise<{
   rawText: string;
   modelUsed: string;
@@ -420,6 +433,7 @@ async function callGeminiWithRetry({
       file,
       model,
       disableThinkingField,
+      maxOutputTokens,
     });
 
     try {
@@ -440,6 +454,7 @@ async function callGeminiWithRetry({
           file,
           model,
           disableThinkingField: true,
+          maxOutputTokens,
         });
         const retryResult = await executeSingleGeminiHttpCall({
           url,
@@ -582,6 +597,102 @@ export async function extractBillFromDocument(file: GeminiInlineFile): Promise<{
     "BAD_IMAGE",
     "Image unreadable — could not extract reliable bill fields. Try a clearer photo or manual entry.",
     422,
+    false
+  );
+}
+
+/**
+ * Generates bilingual (English + Urdu) energy and solar advice strictly explaining
+ * pre-computed backend numbers without inventing or recalculating any values.
+ */
+export async function generateBilingualEnergyAdvice(
+  verifiedNumbersPayload: Record<string, unknown>
+): Promise<{
+  advice: AdvisorBilingualOutput;
+  modelUsed: string;
+  promptVersion: string;
+  attempts: number;
+}> {
+  const pipelineStart = Date.now();
+  const deadlineMs = pipelineStart + TOTAL_BUDGET_MS;
+  const serializedPayload = JSON.stringify(verifiedNumbersPayload);
+  let firstIssue = "Invalid advisor JSON structure";
+
+  const firstCall = await callGeminiWithRetry({
+    systemPrompt: ADVISOR_SYSTEM_PROMPT,
+    userPrompt: buildAdvisorUserPrompt(serializedPayload),
+    deadlineMs,
+    maxOutputTokens: 2800,
+  });
+
+  try {
+    const jsonStr = extractJsonObjectString(firstCall.rawText);
+    const parsedJson = JSON.parse(jsonStr);
+    const validated = advisorBilingualOutputSchema.safeParse(parsedJson);
+    if (validated.success) {
+      return {
+        advice: validated.data,
+        modelUsed: firstCall.modelUsed,
+        promptVersion: ADVISOR_PROMPT_VERSION,
+        attempts: firstCall.attemptsUsed,
+      };
+    }
+    firstIssue = validated.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join(".")}: ${i.message}`)
+      .join("; ");
+    console.warn(
+      `[lib/ai] Advisor pass 1 failed Zod schema after ${
+        Date.now() - pipelineStart
+      }ms (${firstIssue}).`
+    );
+  } catch (err) {
+    firstIssue = err instanceof Error ? err.message : "Malformed JSON syntax";
+    console.warn(
+      `[lib/ai] Advisor pass 1 failed JSON parse after ${
+        Date.now() - pipelineStart
+      }ms (${firstIssue}).`
+    );
+  }
+
+  if (firstCall.attemptsUsed < MAX_ATTEMPTS && deadlineMs - Date.now() >= 8000) {
+    const retryCall = await callGeminiWithRetry({
+      systemPrompt: ADVISOR_SYSTEM_PROMPT,
+      userPrompt: buildAdvisorRetryPrompt(serializedPayload, firstIssue),
+      deadlineMs,
+      maxOutputTokens: 2800,
+    });
+
+    try {
+      const jsonStr = extractJsonObjectString(retryCall.rawText);
+      const parsedJson = JSON.parse(jsonStr);
+      const validated = advisorBilingualOutputSchema.safeParse(parsedJson);
+      if (validated.success) {
+        return {
+          advice: validated.data,
+          modelUsed: retryCall.modelUsed,
+          promptVersion: ADVISOR_PROMPT_VERSION,
+          attempts: firstCall.attemptsUsed + retryCall.attemptsUsed,
+        };
+      }
+      firstIssue = validated.error.issues
+        .slice(0, 3)
+        .map((i) => `${i.path.join(".")}: ${i.message}`)
+        .join("; ");
+    } catch (err) {
+      firstIssue = err instanceof Error ? err.message : "Malformed JSON syntax";
+    }
+  }
+
+  console.error(
+    `[lib/ai] Advisor failed JSON/Zod validation after ${
+      Date.now() - pipelineStart
+    }ms: ${firstIssue}`
+  );
+  throw new AiServiceError(
+    "INVALID_AI_JSON",
+    "AI advisor returned an incomplete response. Please click Generate Advice to retry.",
+    502,
     false
   );
 }

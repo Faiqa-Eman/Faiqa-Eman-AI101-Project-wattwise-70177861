@@ -152,4 +152,26 @@ export const SCHEMA_BOOTSTRAP_STATEMENTS = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`,
   `CREATE INDEX IF NOT EXISTS solar_estimates_user_created_idx ON solar_estimates (user_id, created_at);`,
+  `CREATE TABLE IF NOT EXISTS advisor_reports (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    model VARCHAR(80) NOT NULL,
+    prompt_version VARCHAR(40) NOT NULL,
+    verified_context_json TEXT NOT NULL,
+    advice_en_json TEXT NOT NULL,
+    advice_ur_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+  `CREATE INDEX IF NOT EXISTS advisor_reports_user_created_idx ON advisor_reports (user_id, created_at);`,
+  `CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    feature VARCHAR(40) NOT NULL DEFAULT 'advisor',
+    reference_id TEXT,
+    language VARCHAR(10) NOT NULL DEFAULT 'en',
+    was_helpful BOOLEAN NOT NULL,
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`,
+  `CREATE INDEX IF NOT EXISTS feedback_user_created_idx ON feedback (user_id, created_at);`,
 ];

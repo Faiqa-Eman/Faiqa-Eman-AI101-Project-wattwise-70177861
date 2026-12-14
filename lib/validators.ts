@@ -339,6 +339,52 @@ export const solarCompareInputSchema = z.object({
 
 export type SolarCompareInput = z.infer<typeof solarCompareInputSchema>;
 
+// ============================================================================
+// Phase 7 — Bilingual AI Energy Advisor & Feedback Validation Schemas
+// ============================================================================
+
+export const advisorSingleLanguageSchema = z.object({
+  summary: z.string().trim().min(10).max(1500),
+  tips: z.array(z.string().trim().min(4).max(500)).min(1).max(8),
+  solarAdvice: z.string().trim().min(10).max(1500),
+  warnings: z.array(z.string().trim().min(3).max(500)).max(8).default([]),
+});
+
+export type AdvisorSingleLanguageOutput = z.infer<
+  typeof advisorSingleLanguageSchema
+>;
+
+export const advisorBilingualOutputSchema = z.object({
+  en: advisorSingleLanguageSchema,
+  ur: advisorSingleLanguageSchema,
+});
+
+export type AdvisorBilingualOutput = z.infer<
+  typeof advisorBilingualOutputSchema
+>;
+
+export const advisorGenerateRequestSchema = z.object({
+  language: z.enum(["en", "ur"]).optional().default("en"),
+});
+
+export const advisorFeedbackSchema = z.object({
+  adviceId: z
+    .string({ required_error: "Advisor report ID is required." })
+    .trim()
+    .min(6, "Invalid advisor report ID.")
+    .max(120),
+  wasHelpful: z.boolean({
+    required_error: "Please indicate whether this advice was helpful.",
+  }),
+  language: z.enum(["en", "ur"]).optional().default("en"),
+  comment: z.preprocess(
+    (val) => (typeof val === "string" ? val.trim() : ""),
+    z.string().max(300, "Feedback note must be 300 characters or fewer.").default("")
+  ),
+});
+
+export type AdvisorFeedbackInput = z.infer<typeof advisorFeedbackSchema>;
+
 export function formatZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check your input and try again.";
 }
