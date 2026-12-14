@@ -18,7 +18,7 @@ export default async function ProtectedLayout({
         disco={profile.disco}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 pb-24 sm:px-6 lg:px-8 xl:pb-12">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 pb-32 sm:px-6 sm:pb-24 lg:px-8 xl:pb-12">
         {children}
       </main>
 

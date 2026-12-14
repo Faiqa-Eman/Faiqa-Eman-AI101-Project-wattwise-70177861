@@ -274,6 +274,71 @@ export const predictQuerySchema = z.object({
     .transform((v) => v === "true"),
 });
 
+// ============================================================================
+// Phase 5 & 6 — Solar Capacity Estimator & On-Grid vs Hybrid Comparison Schemas
+// ============================================================================
+
+export const solarEstimateInputSchema = z.object({
+  monthlyUnitsKwh: z.coerce
+    .number({ invalid_type_error: "Monthly units must be a valid number." })
+    .min(1, "Average monthly units must be at least 1 kWh.")
+    .max(50000, "Average monthly units cannot exceed 50,000 kWh."),
+  performanceRatio: z.coerce
+    .number({ invalid_type_error: "Performance ratio must be a valid number." })
+    .min(0.5, "Performance ratio must be between 0.50 and 0.95.")
+    .max(0.95, "Performance ratio must be between 0.50 and 0.95.")
+    .optional()
+    .default(0.75),
+  roofAreaSqFt: z.coerce
+    .number({ invalid_type_error: "Roof area must be a valid whole number." })
+    .int("Roof area must be a whole number.")
+    .min(50, "Roof area must be at least 50 sq. ft.")
+    .max(20000, "Roof area cannot exceed 20,000 sq. ft.")
+    .optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  saveEstimate: z.boolean().optional().default(true),
+});
+
+export type SolarEstimateInput = z.infer<typeof solarEstimateInputSchema>;
+
+const optionalPositiveNumber = (min: number, max: number, label: string) =>
+  z.preprocess(
+    (val) =>
+      val === "" || val === null || val === undefined ? undefined : Number(val),
+    z
+      .number({ invalid_type_error: `${label} must be a valid number.` })
+      .min(min, `${label} must be at least ${min}.`)
+      .max(max, `${label} cannot exceed ${max}.`)
+      .optional()
+  );
+
+export const solarCompareInputSchema = z.object({
+  monthlyUnitsKwh: z.coerce
+    .number({ invalid_type_error: "Monthly units must be a valid number." })
+    .min(1, "Monthly consumption must be at least 1 kWh.")
+    .max(50000, "Monthly consumption cannot exceed 50,000 kWh."),
+  performanceRatio: z.coerce
+    .number()
+    .min(0.5, "Performance ratio must be between 0.50 and 0.95.")
+    .max(0.95, "Performance ratio must be between 0.50 and 0.95.")
+    .optional()
+    .default(0.75),
+  systemKwOverride: optionalPositiveNumber(1, 100, "System capacity (kW)"),
+  batteryKwhOverride: optionalPositiveNumber(2.5, 100, "Battery size (kWh)"),
+  essentialLoadWatts: z.coerce
+    .number({ invalid_type_error: "Essential load must be a valid number." })
+    .int("Essential load must be a whole number of Watts.")
+    .min(100, "Essential backup load must be at least 100 W.")
+    .max(15000, "Essential backup load cannot exceed 15,000 W.")
+    .optional()
+    .default(800),
+  city: z.string().trim().min(2).max(80).optional(),
+  tariffId: z.string().trim().min(1).max(120).optional(),
+  saveEstimate: z.boolean().optional().default(true),
+});
+
+export type SolarCompareInput = z.infer<typeof solarCompareInputSchema>;
+
 export function formatZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check your input and try again.";
 }

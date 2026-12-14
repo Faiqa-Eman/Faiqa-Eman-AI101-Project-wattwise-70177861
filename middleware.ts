@@ -7,6 +7,7 @@ const PROTECTED_PREFIXES = [
   "/bills",
   "/estimator",
   "/solar",
+  "/compare",
   "/advisor",
   "/settings",
 ];
@@ -48,6 +49,7 @@ export const config = {
     "/bills/:path*",
     "/estimator/:path*",
     "/solar/:path*",
+    "/compare/:path*",
     "/advisor/:path*",
     "/settings/:path*",
     "/login",
