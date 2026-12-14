@@ -19,6 +19,7 @@ import {
   Minus,
   RotateCcw,
   ScanLine,
+  Sparkles,
   TrendingUp,
   Zap,
 } from "lucide-react";
@@ -186,6 +187,38 @@ export function DashboardClient() {
     TARIFF_CATEGORIES.find((t) => t.value === profile.tariffCategory) ??
     TARIFF_CATEGORIES[1];
 
+  // Build unified High-Consumption & Slab Alert items across Latest Bill AND Next-Month Forecast
+  const dashboardAlertItems: string[] = [];
+  if (summary.latestBill) {
+    const latestMonthName = formatBillingMonth(summary.latestBill.billingMonth);
+    if (summary.latestBill.unitsConsumed > 200) {
+      dashboardAlertItems.push(
+        `Latest bill (${latestMonthName}: ${summary.latestBill.unitsConsumed.toLocaleString()} kWh, ${formatPkr(
+          summary.latestBill.totalAmountPkr
+        )}) crossed the 200-unit Protected A-1a slab threshold.`
+      );
+    }
+    if (summary.latestBill.unitsConsumed > profile.highUsageAlertKwh) {
+      dashboardAlertItems.push(
+        `Latest bill (${latestMonthName}: ${summary.latestBill.unitsConsumed.toLocaleString()} kWh) exceeded your personal alert limit of ${profile.highUsageAlertKwh.toLocaleString()} kWh.`
+      );
+    }
+  }
+  if (forecast?.available) {
+    if (forecast.alerts.crosses200ProtectedThreshold) {
+      dashboardAlertItems.push(
+        `Next-month forecast (${forecast.forecastMonthLabel}: ${forecast.predictedUnits.toLocaleString()} kWh, ${formatPkr(
+          forecast.estimatedBill.totalEstimatedPkr
+        )} est.) crosses the 200-unit Protected threshold.`
+      );
+    }
+    if (forecast.alerts.crossesUserAlertLimit) {
+      dashboardAlertItems.push(
+        `Next-month forecast (${forecast.forecastMonthLabel}: ${forecast.predictedUnits.toLocaleString()} kWh) exceeds your ${profile.highUsageAlertKwh.toLocaleString()} kWh alert limit.`
+      );
+    }
+  }
+
   return (
     <div className="space-y-7">
       {/* Editorial Welcome Header Card */}
@@ -275,31 +308,51 @@ export function DashboardClient() {
         </div>
       ) : (
         <>
-          {/* High-Usage / Protected Slab Alert Banner for Latest Recorded Bill (Amber) */}
-          {(summary.highUsageThresholdExceeded ||
-            (profile.tariffCategory === "A-1a_protected" &&
-              summary.protectedSlabExceeded)) &&
-            summary.latestBill && (
-              <div className="flex items-start gap-3 rounded-[22px] border border-amber-300 bg-ww-amber-bg p-4 text-sm text-amber-950">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-ww-amber" />
-                <div>
-                  <p className="font-bold text-amber-950">
-                    Recorded Bill Alert (
-                    {formatBillingMonth(summary.latestBill.billingMonth)})
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
-                    Your latest bill recorded{" "}
-                    <strong>{summary.latestBill.unitsConsumed} kWh</strong> (
-                    {formatPkr(summary.latestBill.totalAmountPkr)}), exceeding
-                    your{" "}
-                    {summary.highUsageThresholdExceeded
-                      ? `${profile.highUsageAlertKwh} kWh alert threshold`
-                      : "200-unit Protected A-1a limit"}
-                    .
-                  </p>
+          {/* Unified High-Consumption & 200-Unit Slab Alert Card (Latest Bill + Forecast) */}
+          {dashboardAlertItems.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-[22px] border border-amber-300 bg-ww-amber-bg p-5 text-amber-950 sm:p-6"
+            >
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/70 bg-white/80 text-ww-amber">
+                    <AlertTriangle className="h-5 w-5" />
+                  </span>
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-lg font-black uppercase tracking-tight text-amber-950">
+                        High-Consumption &amp; Slab Alert
+                      </h2>
+                      <span className="rounded-full border border-amber-400/70 bg-white/75 px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-amber-950">
+                        {dashboardAlertItems.length} Active Trigger
+                        {dashboardAlertItems.length === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                    <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-amber-900">
+                      {dashboardAlertItems.map((msg, idx) => (
+                        <li key={idx}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                  <Link href="/advisor" className="ww-btn-primary">
+                    <Sparkles className="h-4 w-4" />
+                    <span>Ask AI Energy Advisor</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/profile"
+                    className="rounded-full border border-amber-400/80 bg-white/80 px-4 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-white"
+                  >
+                    Alert Settings
+                  </Link>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
           {/* 4 Summary KPI Cards (First card highlighted in Lime) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
