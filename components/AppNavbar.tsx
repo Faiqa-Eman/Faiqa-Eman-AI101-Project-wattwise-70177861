@@ -14,6 +14,7 @@ import {
   Scale,
   ScanLine,
   Settings,
+  Sparkles,
   Sun,
 } from "lucide-react";
 import { WattWiseLogo } from "./WattWiseLogo";
@@ -46,14 +47,14 @@ export function AppNavbar({
     {
       href: "/bills/upload",
       label: "Scan AI",
-      shortLabel: "Scan AI",
+      shortLabel: "Scan",
       icon: ScanLine,
       exact: true,
     },
     {
       href: "/bills/new",
       label: "Manual",
-      shortLabel: "Add Bill",
+      shortLabel: "Manual",
       icon: FilePlus2,
       exact: true,
     },
@@ -86,6 +87,13 @@ export function AppNavbar({
       exact: false,
     },
     {
+      href: "/advisor",
+      label: "Advisor",
+      shortLabel: "Advisor",
+      icon: Sparkles,
+      exact: false,
+    },
+    {
       href: "/profile",
       label: "Profile",
       shortLabel: "Profile",
@@ -114,10 +122,10 @@ export function AppNavbar({
     <>
       {/* Sticky Warm-Cream Top Header */}
       <header className="sticky top-0 z-40 border-b border-ww-border bg-ww-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
             <Link href="/dashboard" aria-label="WattWise Dashboard">
-              <WattWiseLogo size="sm" showTagline />
+              <WattWiseLogo size="sm" />
             </Link>
 
             {/* Desktop Pill Navigation */}
@@ -132,7 +140,7 @@ export function AppNavbar({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold transition-all duration-200 2xl:px-3 2xl:text-[13px] ${
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-bold transition-all duration-200 2xl:px-3 ${
                       active
                         ? "border border-ww-ink/15 bg-ww-lime text-ww-ink shadow-xs"
                         : "border border-transparent text-ww-secondary hover:bg-ww-elevated/70 hover:text-ww-text"
@@ -147,7 +155,7 @@ export function AppNavbar({
           </div>
 
           {/* Right User Context + Logout */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-2">
             <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ww-border bg-ww-card px-3 py-1.5 text-xs font-bold text-ww-text sm:inline-flex">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-ww-text" />
               <span>
@@ -178,12 +186,12 @@ export function AppNavbar({
         </div>
       </header>
 
-      {/* Mobile & Tablet Fixed Bottom Navigation Bar (< 1280px, 360px friendly 4x2 grid, 8x1 on >=640px) */}
+      {/* Mobile & Tablet Fixed Bottom Navigation Bar (< 1280px, 360px friendly 5-col grid, 9-col single row on >=640px) */}
       <nav
         aria-label="Mobile Primary Navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-ww-border bg-ww-card/95 backdrop-blur-md xl:hidden"
       >
-        <div className="mx-auto grid max-w-2xl grid-cols-4 gap-1 px-1.5 py-1.5 sm:grid-cols-8 sm:gap-0.5">
+        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1 px-1.5 py-1.5 sm:grid-cols-9 sm:gap-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.href, item.exact);
@@ -191,14 +199,14 @@ export function AppNavbar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10.5px] font-bold transition-colors sm:py-1.5 ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-bold transition-colors sm:py-1.5 ${
                   active
                     ? "border border-ww-ink/15 bg-ww-lime text-ww-ink"
                     : "text-ww-secondary hover:bg-ww-elevated/60 hover:text-ww-text"
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="max-w-[74px] truncate">{item.shortLabel}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span className="max-w-[64px] truncate">{item.shortLabel}</span>
               </Link>
             );
           })}
